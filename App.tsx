@@ -1,20 +1,14 @@
+import 'react-native-gesture-handler';
+import './global.css';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { AdminProvider } from './src/Contexts/AdminContext';
+import { DrawerNavigator } from './src/Navigation/DrawerNavigator';
 
 export default function App() {
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <AdminProvider>
+      <DrawerNavigator />
+      <StatusBar style="dark" />
+    </AdminProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
