@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { View, SafeAreaView, Modal, Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useNavigation } from '@react-navigation/native';
@@ -10,7 +10,7 @@ import { FAB } from '../Components/Common/FAB';
 import { UseDatabase } from '../Hooks/UseDatabase';
 import { useHeaderOptions } from '../Contexts/HeaderContext';
 import type { ICreditCard } from '../Interfaces/ICreditCard';
-import type { CardsStackParamList } from '../Navigation/TabNavigator';
+import type { CardsStackParamList } from '../Navigation';
 
 function generateId(): string {
   return `card-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
@@ -20,37 +20,12 @@ function generateLastFour(): string {
   return Math.floor(1000 + Math.random() * 9000).toString();
 }
 
-const MOCK_CARDS: ICreditCard[] = [
-  {
-    id: '1',
-    user_id: 'u1',
-    card_name: 'Apple Card',
-    last_four: '4231',
-    credit_limit: 10000,
-    closing_day: 15,
-    due_day: 1,
-    color_theme: '#1a1a1a',
-    is_active: true,
-  },
-  {
-    id: '2',
-    user_id: 'u2',
-    card_name: 'Chase Sapphire',
-    last_four: '8842',
-    credit_limit: 15000,
-    closing_day: 20,
-    due_day: 15,
-    color_theme: '#0f766e',
-    is_active: true,
-  },
-];
-
 type Nav = NativeStackNavigationProp<CardsStackParamList, 'Cards'>;
 
 export function CardsScreen() {
   const navigation = useNavigation<Nav>();
   const { setHeaderOptions } = useHeaderOptions();
-  const { cards, setCreditCards, addCard, updateCard, removeCard } = UseDatabase();
+  const { cards, addCard, updateCard, removeCard } = UseDatabase();
   const [formVisible, setFormVisible] = useState(false);
   const [editingCard, setEditingCard] = useState<ICreditCard | null>(null);
   const [feedback, setFeedback] = useState<'success' | 'error' | null>(null);
@@ -60,14 +35,6 @@ export function CardsScreen() {
       setHeaderOptions({ canGoBack: false, title: 'Cards' });
     }, [setHeaderOptions])
   );
-  const displayCards = cards.length > 0 ? cards : MOCK_CARDS;
-
-  useEffect(() => {
-    if (cards.length === 0) {
-      setCreditCards(MOCK_CARDS);
-    }
-  }, [cards.length, setCreditCards]);
-
   const handleCardPress = (card: ICreditCard) => {
     navigation.navigate('CardDetail', { card });
   };
@@ -161,7 +128,7 @@ export function CardsScreen() {
       </View>
       <View className="flex-1 px-5">
         <CardList
-          cards={displayCards}
+          cards={cards}
           onCardPress={handleCardPress}
           onEdit={handleEdit}
           onDelete={handleDelete}

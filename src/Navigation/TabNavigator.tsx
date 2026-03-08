@@ -14,6 +14,7 @@ import { CardsScreen } from '../Screens/CardsScreen';
 import { UserListScreen } from '../Screens/UserListScreen';
 import { UserDetailScreen } from '../Screens/UserDetailScreen';
 import { MoreScreen } from '../Screens/MoreScreen';
+import { ProfileScreen } from '../Screens/ProfileScreen';
 import { useAdmin } from '../Contexts/AdminContext';
 import type { ICreditCard } from '../Interfaces/ICreditCard';
 import type { IUserProfile } from '../Interfaces/IUserProfile';
@@ -41,6 +42,7 @@ export type UserStackParamList = {
 
 export type MoreStackParamList = {
   More: undefined;
+  Profile: undefined;
 };
 
 const Tab = createBottomTabNavigator<TabParamList>();
@@ -91,6 +93,7 @@ function MoreStackScreen() {
   return (
     <MoreStack.Navigator screenOptions={{ headerShown: false }}>
       <MoreStack.Screen name="More" component={MoreScreen} />
+      <MoreStack.Screen name="Profile" component={ProfileScreen} />
     </MoreStack.Navigator>
   );
 }
@@ -238,16 +241,18 @@ export function TabNavigator(_props: TabNavigatorProps) {
           ),
         }}
       />
-      <Tab.Screen
-        name="CardsStack"
-        component={CardsStackScreen}
-        options={{
-          tabBarLabel: 'Cards',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="card-outline" size={size} color={color} />
-          ),
-        }}
-      />
+      {isAdmin && (
+        <Tab.Screen
+          name="CardsStack"
+          component={CardsStackScreen}
+          options={{
+            tabBarLabel: 'Cards',
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name="card-outline" size={size} color={color} />
+            ),
+          }}
+        />
+      )}
       {isAdmin && (
         <Tab.Screen
           name="UsersStack"

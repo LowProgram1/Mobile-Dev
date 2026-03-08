@@ -18,7 +18,7 @@ import { UseDatabase } from '../Hooks/UseDatabase';
 import { CalculationService } from '../Services/CalculationService';
 import { useHeaderOptions } from '../Contexts/HeaderContext';
 import type { IUserProfile } from '../Interfaces/IUserProfile';
-import type { UserStackParamList } from '../Navigation/TabNavigator';
+import type { UserStackParamList } from '../Navigation';
 
 type Nav = NativeStackNavigationProp<UserStackParamList, 'UserList'>;
 
@@ -160,9 +160,18 @@ export function UserListScreen() {
                     className="flex-1 min-w-0"
                     onPress={() => navigation.navigate('UserDetail', { user })}
                   >
-                    <Typography variant="bodyBold" numberOfLines={1}>
-                      {user.display_name}
-                    </Typography>
+                    <View className="flex-row items-center gap-2">
+                      <Typography variant="bodyBold" numberOfLines={1}>
+                        {user.display_name}
+                      </Typography>
+                      {user.role === 'admin' && (
+                        <View className="bg-slate-200 px-1.5 py-0.5 rounded">
+                          <Typography variant="caption" className="text-slate-700 font-medium">
+                            Admin
+                          </Typography>
+                        </View>
+                      )}
+                    </View>
                     <Typography variant="caption" className="text-gray-500 mt-0.5">
                       {user.email}
                     </Typography>

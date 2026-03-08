@@ -20,7 +20,7 @@ export function HeaderProvider({ children }: { children: React.ReactNode }) {
     title: 'Dashboard',
   });
   const setHeaderOptions = useCallback((options: HeaderOptions) => {
-    setHeaderOptionsState(options ?? { canGoBack: false, title: 'CC Tracker', onGoBack: undefined });
+    setHeaderOptionsState(options ?? { canGoBack: false, title: 'CardFlow', onGoBack: undefined });
   }, []);
 
   return (
@@ -34,7 +34,7 @@ export function useHeaderOptions() {
   const ctx = useContext(HeaderContext);
   return (
     ctx ?? {
-      headerOptions: { canGoBack: false, title: 'CC Tracker' },
+      headerOptions: { canGoBack: false, title: 'CardFlow' },
       setHeaderOptions: () => {},
     }
   );

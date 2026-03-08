@@ -1,9 +1,27 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import type { IUserProfile } from '../Interfaces/IUserProfile';
 import type { ICreditCard } from '../Interfaces/ICreditCard';
 import type { IPurchase } from '../Interfaces/IPurchase';
 import type { IExpense } from '../Interfaces/IExpense';
 import type { IInstallmentTerm } from '../Interfaces/IInstallmentTerm';
+import { useAuth } from '../Contexts/AuthContext';
+import { fetchSupabaseData } from '../lib/supabaseData';
+import {
+  generateUuid,
+  isValidUuid,
+  insertUser,
+  updateUserInSupabase,
+  deleteUserInSupabase,
+  insertCard,
+  updateCardInSupabase,
+  deleteCardInSupabase,
+  insertPurchase,
+  insertExpense,
+  updateExpenseInSupabase,
+  deleteExpenseInSupabase,
+  insertInstallmentTerm,
+  deleteInstallmentTermInSupabase,
+} from '../lib/supabaseMutations';
 
 const DEFAULT_TERMS: IInstallmentTerm[] = [3, 6, 9, 12, 18, 24].map(
   (value, i) => ({
@@ -13,34 +31,12 @@ const DEFAULT_TERMS: IInstallmentTerm[] = [3, 6, 9, 12, 18, 24].map(
   })
 );
 
-const MOCK_USERS: IUserProfile[] = [
-  {
-    id: 'u1',
-    display_name: 'Alex Smith',
-    email: 'alex@example.com',
-    base_currency: 'PHP',
-    monthly_budget_goal: 3000,
-  },
-  {
-    id: 'u2',
-    display_name: 'Jordan Lee',
-    email: 'jordan@example.com',
-    base_currency: 'PHP',
-    monthly_budget_goal: 2500,
-  },
-];
-
 /**
- * Local in-memory "database" hook until Supabase is integrated.
- * Replace with Supabase queries when ready.
+ * Local state + Supabase sync for app data.
  */
-function generateTermId(): string {
-  return `term-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
-}
-
 export function UseDatabase() {
-  const [profile, setProfile] = useState<IUserProfile | null>(null);
-  const [users, setUsers] = useState<IUserProfile[]>(MOCK_USERS);
+  const { profile, refreshProfile } = useAuth();
+  const [users, setUsers] = useState<IUserProfile[]>([]);
   const [cards, setCards] = useState<ICreditCard[]>([]);
   const [purchases, setPurchases] = useState<IPurchase[]>([]);
   const [expenses, setExpenses] = useState<IExpense[]>([]);
@@ -70,26 +66,84 @@ export function UseDatabase() {
     []
   );
 
-  const setUserProfile = useCallback((p: IUserProfile | null) => {
-    setProfile(p);
+  const [supabaseConnected, setSupabaseConnected] = useState<boolean | null>(null);
+
+  // Hydrate from Supabase on mount when configured (EXPO_PUBLIC_SUPABASE_ANON_KEY set)
+  useEffect(() => {
+    let cancelled = false;
+    fetchSupabaseData()
+      .then((data) => {
+        if (cancelled) return;
+        if (data) {
+          setSupabaseConnected(true);
+          setUsers(data.users);
+          setCards(data.cards);
+          setPurchases(data.purchases);
+          setExpenses(data.expenses);
+          setInstallmentTermsState(data.installmentTerms);
+          console.log(
+            '[Supabase] Connected. Loaded:',
+            data.users.length,
+            'users,',
+            data.cards.length,
+            'cards,',
+            data.expenses.length,
+            'expenses'
+          );
+        } else {
+          setSupabaseConnected(false);
+          console.warn('[Supabase] Not connected (missing key or request failed). Using local data.');
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setSupabaseConnected(false);
+          console.warn('[Supabase] Not connected (error). Using local data.');
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
+
+  const setUserProfile = useCallback(
+    (_p: IUserProfile | null) => {
+      refreshProfile();
+    },
+    [refreshProfile]
+  );
 
   const setUsersList = useCallback((u: IUserProfile[]) => {
     setUsers(u);
   }, []);
 
   const addUser = useCallback((user: IUserProfile) => {
-    setUsers((prev) => [...prev, user]);
+    const id = generateUuid();
+    const userWithId = { ...user, id };
+    setUsers((prev) => [...prev, userWithId]);
+    insertUser(userWithId).then(({ error }) => {
+      if (error) {
+        console.warn('[Supabase] insert user failed:', error.message);
+        return;
+      }
+    });
   }, []);
 
   const updateUser = useCallback((id: string, updates: Partial<IUserProfile>) => {
     setUsers((prev) =>
       prev.map((u) => (u.id === id ? { ...u, ...updates } : u))
     );
-  }, []);
+    updateUserInSupabase(id, updates).then(({ error }) => {
+      if (error) console.warn('[Supabase] update user failed:', error.message);
+      else if (id === profile?.id) refreshProfile();
+    });
+  }, [profile?.id, refreshProfile]);
 
   const removeUser = useCallback((id: string) => {
     setUsers((prev) => prev.filter((u) => u.id !== id));
+    deleteUserInSupabase(id).then(({ error }) => {
+      if (error) console.warn('[Supabase] delete user failed:', error.message);
+    });
   }, []);
 
   const setCreditCards = useCallback((c: ICreditCard[]) => {
@@ -105,46 +159,78 @@ export function UseDatabase() {
   }, []);
 
   const addCard = useCallback((card: ICreditCard) => {
-    setCards((prev) => [...prev, card]);
+    const id = generateUuid();
+    const cardWithId = { ...card, id };
+    setCards((prev) => [...prev, cardWithId]);
+    insertCard(cardWithId).then(({ error }) => {
+      if (error) console.warn('[Supabase] insert card failed:', error.message);
+    });
   }, []);
 
   const addPurchase = useCallback((purchase: IPurchase) => {
-    setPurchases((prev) => [...prev, purchase]);
+    const id = purchase.id && isValidUuid(purchase.id) ? purchase.id : generateUuid();
+    const purchaseWithId = { ...purchase, id };
+    setPurchases((prev) => [...prev, purchaseWithId]);
+    insertPurchase(purchaseWithId).then(({ error }) => {
+      if (error) console.warn('[Supabase] insert purchase failed:', error.message);
+    });
   }, []);
 
   const addExpense = useCallback((expense: IExpense) => {
-    setExpenses((prev) => [...prev, expense]);
+    const id = generateUuid();
+    const expenseWithId = { ...expense, id };
+    setExpenses((prev) => [...prev, expenseWithId]);
+    insertExpense(expenseWithId).then(({ error }) => {
+      if (error) console.warn('[Supabase] insert expense failed:', error.message);
+    });
   }, []);
 
   const updateCard = useCallback((id: string, updates: Partial<ICreditCard>) => {
     setCards((prev) =>
       prev.map((c) => (c.id === id ? { ...c, ...updates } : c))
     );
+    updateCardInSupabase(id, updates).then(({ error }) => {
+      if (error) console.warn('[Supabase] update card failed:', error.message);
+    });
   }, []);
 
   const removeCard = useCallback((id: string) => {
     setCards((prev) => prev.filter((c) => c.id !== id));
+    deleteCardInSupabase(id).then(({ error }) => {
+      if (error) console.warn('[Supabase] delete card failed:', error.message);
+    });
   }, []);
 
   const updateExpense = useCallback((id: string, updates: Partial<IExpense>) => {
     setExpenses((prev) =>
       prev.map((e) => (e.id === id ? { ...e, ...updates } : e))
     );
+    updateExpenseInSupabase(id, updates).then(({ error }) => {
+      if (error) console.warn('[Supabase] update expense failed:', error.message);
+    });
   }, []);
 
   const removeExpense = useCallback((id: string) => {
     setExpenses((prev) => prev.filter((e) => e.id !== id));
+    deleteExpenseInSupabase(id).then(({ error }) => {
+      if (error) console.warn('[Supabase] delete expense failed:', error.message);
+    });
   }, []);
 
   const addInstallmentTerm = useCallback((term: Omit<IInstallmentTerm, 'id'>) => {
-    setInstallmentTermsState((prev) => [
-      ...prev,
-      { ...term, id: generateTermId() },
-    ]);
+    const id = generateUuid();
+    const termWithId = { ...term, id };
+    setInstallmentTermsState((prev) => [...prev, termWithId]);
+    insertInstallmentTerm(termWithId).then(({ error }) => {
+      if (error) console.warn('[Supabase] insert installment term failed:', error.message);
+    });
   }, []);
 
   const removeInstallmentTerm = useCallback((id: string) => {
     setInstallmentTermsState((prev) => prev.filter((t) => t.id !== id));
+    deleteInstallmentTermInSupabase(id).then(({ error }) => {
+      if (error) console.warn('[Supabase] delete installment term failed:', error.message);
+    });
   }, []);
 
   const setInstallmentTerms = useCallback((terms: IInstallmentTerm[]) => {
@@ -157,6 +243,7 @@ export function UseDatabase() {
     cards,
     purchases,
     expenses,
+    supabaseConnected,
     paidMonths,
     isMonthPaid,
     setMonthPaid,

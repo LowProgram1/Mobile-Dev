@@ -1,11 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { View } from 'react-native';
+import { View, Modal, Pressable } from 'react-native';
+import { ChevronDown } from 'lucide-react-native';
 import { Typography } from '../Common/Typography';
 import { Button } from '../Common/Button';
 import { Input } from '../Common/Input';
-import type { IUserProfile } from '../../Interfaces/IUserProfile';
+import type { IUserProfile, UserRole } from '../../Interfaces/IUserProfile';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const ROLES: { value: UserRole; label: string }[] = [
+  { value: 'user', label: 'User' },
+  { value: 'admin', label: 'Admin' },
+];
 
 interface UserFormProps {
   initialValues?: IUserProfile | null;
@@ -25,6 +31,8 @@ export function UserForm({
   const [base_currency, setBaseCurrency] = useState(
     initialValues?.base_currency ?? 'PHP'
   );
+  const [role, setRole] = useState<UserRole>(initialValues?.role ?? 'user');
+  const [roleDropdownOpen, setRoleDropdownOpen] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -32,6 +40,7 @@ export function UserForm({
       setDisplayName(initialValues.display_name);
       setEmail(initialValues.email);
       setBaseCurrency(initialValues.base_currency);
+      setRole(initialValues.role ?? 'user');
     }
   }, [initialValues?.id]);
 
@@ -55,9 +64,11 @@ export function UserForm({
       display_name: name,
       email: emailTrim,
       base_currency: base_currency.trim() || 'PHP',
-      monthly_budget_goal: initialValues?.monthly_budget_goal ?? 0,
+      role,
     });
   };
+
+  const roleLabel = ROLES.find((r) => r.value === role)?.label ?? 'User';
 
   return (
     <View className="mb-4">
@@ -82,6 +93,54 @@ export function UserForm({
         keyboardType="email-address"
         autoCapitalize="none"
       />
+      <View className="mb-4">
+        <Typography variant="label" className="text-gray-700 mb-1.5">
+          Role
+        </Typography>
+        <Pressable
+          onPress={() => setRoleDropdownOpen(true)}
+          className="bg-white border border-gray-200 rounded-xl px-4 py-3 flex-row items-center justify-between"
+        >
+          <Typography variant="body" className="text-gray-900">
+            {roleLabel}
+          </Typography>
+          <ChevronDown size={20} color="#6b7280" />
+        </Pressable>
+      </View>
+      <Modal
+        visible={roleDropdownOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setRoleDropdownOpen(false)}
+      >
+        <Pressable
+          className="flex-1 bg-black/40 justify-center px-6"
+          onPress={() => setRoleDropdownOpen(false)}
+        >
+          <Pressable
+            className="bg-white rounded-2xl overflow-hidden"
+            onPress={(e) => e.stopPropagation()}
+          >
+            {ROLES.map((r) => (
+              <Pressable
+                key={r.value}
+                onPress={() => {
+                  setRole(r.value);
+                  setRoleDropdownOpen(false);
+                }}
+                className={`px-4 py-4 border-b border-gray-100 last:border-b-0 ${role === r.value ? 'bg-gray-50' : ''}`}
+              >
+                <Typography
+                  variant="body"
+                  className={role === r.value ? 'text-gray-900 font-medium' : 'text-gray-700'}
+                >
+                  {r.label}
+                </Typography>
+              </Pressable>
+            ))}
+          </Pressable>
+        </Pressable>
+      </Modal>
       <Input
         label="Base currency"
         value={base_currency}

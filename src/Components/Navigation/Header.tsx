@@ -20,6 +20,7 @@ const TAB_TITLES: Record<string, string> = {
   UserDetail: 'User Details',
   MoreStack: 'More',
   More: 'More',
+  Profile: 'Profile',
 };
 
 interface HeaderProps {

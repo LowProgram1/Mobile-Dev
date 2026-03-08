@@ -14,6 +14,7 @@ import { Card } from '../Components/Common/Card';
 import { Button } from '../Components/Common/Button';
 import { Input } from '../Components/Common/Input';
 import { UseDatabase } from '../Hooks/UseDatabase';
+import { generateUuid } from '../lib/supabaseMutations';
 import type { IUserProfile } from '../Interfaces/IUserProfile';
 import type { ICreditCard } from '../Interfaces/ICreditCard';
 import type { IPurchase } from '../Interfaces/IPurchase';
@@ -22,10 +23,6 @@ import type { PurchaseType } from '../Interfaces/IPurchase';
 type TransactionType = 'FP' | 'CI' | 'PC';
 
 const defaultDate = () => new Date().toISOString().slice(0, 10);
-
-function generatePurchaseId(): string {
-  return `p-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
-}
 
 export function AddExpenseScreen() {
   const {
@@ -114,7 +111,7 @@ export function AddExpenseScreen() {
     const termMonths = selectedTerm?.value ?? 1;
 
     const purchase: IPurchase = {
-      id: generatePurchaseId(),
+      id: generateUuid(),
       card_id: selectedCard.id,
       description: desc,
       amount: amt,

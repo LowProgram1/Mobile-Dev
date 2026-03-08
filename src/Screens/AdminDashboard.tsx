@@ -73,14 +73,9 @@ export function AdminDashboard() {
             <Typography variant="caption" className="text-gray-500 mt-1">
               {profile.email}
             </Typography>
-            <View className="flex-row flex-wrap gap-2 mt-2">
-              <Typography variant="caption" className="text-gray-600">
-                Currency: {profile.base_currency}
-              </Typography>
-              <Typography variant="caption" className="text-gray-600">
-                Budget goal: {profile.monthly_budget_goal}
-              </Typography>
-            </View>
+            <Typography variant="caption" className="text-gray-600 mt-2">
+              Currency: {profile.base_currency}
+            </Typography>
           </>
         ) : (
           <Typography variant="body" className="text-gray-500">

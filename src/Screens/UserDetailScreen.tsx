@@ -71,10 +71,6 @@ export function UserDetailScreen() {
     [user, expenses, currentMonth, currentYear, cards]
   );
 
-  const budgetProgress = user
-    ? Math.min(100, (monthlySpend / (user.monthly_budget_goal || 1)) * 100)
-    : 0;
-
   const groupedByDate = useMemo(() => {
     const sorted = [...userExpenses].sort(
       (a, b) =>
@@ -132,22 +128,9 @@ export function UserDetailScreen() {
 
           <View className="mt-4 pt-4 border-t border-gray-100">
             <Typography variant="label" className="text-gray-500 mb-1">
-              Monthly budget progress
+              This month spend
             </Typography>
-            <View className="flex-row justify-between items-center mb-2">
-              <Typography variant="body">
-                {formatCurrency(monthlySpend)} / {formatCurrency(user.monthly_budget_goal || 0)}
-              </Typography>
-              <Typography variant="bodyBold">
-                {budgetProgress.toFixed(0)}%
-              </Typography>
-            </View>
-            <View className="h-2 bg-gray-100 rounded-full overflow-hidden">
-              <View
-                className={`h-full rounded-full ${budgetProgress >= 100 ? 'bg-red-500' : 'bg-gray-900'}`}
-                style={{ width: `${Math.min(100, budgetProgress)}%` }}
-              />
-            </View>
+            <Typography variant="body">{formatCurrency(monthlySpend)}</Typography>
           </View>
         </Card>
 

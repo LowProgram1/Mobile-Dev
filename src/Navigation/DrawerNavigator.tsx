@@ -4,6 +4,7 @@ import { createDrawerNavigator } from '@react-navigation/drawer';
 import { DrawerContent } from '../Components/Navigation/DrawerContent';
 import { MainLayout } from './MainLayout';
 import { AdminLayout } from './AdminLayout';
+import { useAdmin } from '../Contexts/AdminContext';
 
 export type DrawerParamList = {
   Main: undefined;
@@ -13,6 +14,7 @@ export type DrawerParamList = {
 const Drawer = createDrawerNavigator<DrawerParamList>();
 
 export function DrawerNavigator() {
+  const { isAdmin } = useAdmin();
   return (
     <NavigationContainer>
       <Drawer.Navigator
@@ -27,7 +29,10 @@ export function DrawerNavigator() {
         <Drawer.Screen
           name="Admin"
           component={AdminLayout}
-          options={{ title: 'Admin' }}
+          options={{
+            title: 'Admin',
+            drawerItemStyle: isAdmin ? undefined : { display: 'none' },
+          }}
         />
       </Drawer.Navigator>
     </NavigationContainer>

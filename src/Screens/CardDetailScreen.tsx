@@ -1,4 +1,4 @@
-import React, { useMemo, useEffect, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { View, ScrollView } from 'react-native';
 import { useRoute, useNavigation, RouteProp, useFocusEffect } from '@react-navigation/native';
 import { Typography } from '../Components/Common/Typography';
@@ -11,50 +11,11 @@ import { UseDatabase } from '../Hooks/UseDatabase';
 import { UseCardCalculations } from '../Hooks/UseCalculations';
 import { CalculationService } from '../Services/CalculationService';
 import { useHeaderOptions } from '../Contexts/HeaderContext';
+import { generateUuid } from '../lib/supabaseMutations';
 import type { ICreditCard } from '../Interfaces/ICreditCard';
 import type { IExpense } from '../Interfaces/IExpense';
 
 type CardDetailParams = { card: ICreditCard };
-
-const MOCK_EXPENSES_CARD: IExpense[] = [
-  {
-    id: 'e1',
-    card_id: '1',
-    purchase_id: 'p1',
-    merchant_name: 'Apple Store',
-    amount_paid: 200,
-    payment_date: new Date().toISOString().slice(0, 10),
-    is_installment: true,
-    installment_number: 3,
-    total_installments: 12,
-  },
-  {
-    id: 'e2',
-    card_id: '1',
-    purchase_id: 'p2',
-    merchant_name: 'Whole Foods',
-    amount_paid: 320,
-    payment_date: new Date().toISOString().slice(0, 10),
-    is_installment: false,
-    installment_number: 1,
-    total_installments: 1,
-  },
-  {
-    id: 'e4',
-    card_id: '2',
-    purchase_id: 'p4',
-    merchant_name: 'Best Buy',
-    amount_paid: 150,
-    payment_date: '2025-03-15',
-    is_installment: true,
-    installment_number: 2,
-    total_installments: 6,
-  },
-];
-
-function generateExpenseId(): string {
-  return `exp-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
-}
 
 function formatCurrency(value: number): string {
   return new Intl.NumberFormat('en-PH', {
@@ -84,7 +45,6 @@ export function CardDetailScreen() {
     users,
     purchases,
     expenses,
-    setExpensesList,
     addExpense,
     addPurchase,
     updateExpense,
@@ -105,16 +65,8 @@ export function CardDetailScreen() {
   const [editingExpense, setEditingExpense] = useState<IExpense | null>(null);
   const [feedback, setFeedback] = useState<'success' | 'error' | null>(null);
 
-  const hasExpenseData = expenses.some((e) => e.card_id);
-  useEffect(() => {
-    if (!hasExpenseData && expenses.length < 4) {
-      setExpensesList(MOCK_EXPENSES_CARD);
-    }
-  }, [hasExpenseData, expenses.length, setExpensesList]);
-
   const displayExpenses = useMemo(() => {
-    const list = expenses.some((e) => e.card_id) ? expenses : MOCK_EXPENSES_CARD;
-    return card ? CalculationService.getExpensesByCard(list, card.id) : [];
+    return card ? CalculationService.getExpensesByCard(expenses, card.id) : [];
   }, [card, expenses]);
 
   const now = new Date();
@@ -124,7 +76,7 @@ export function CardDetailScreen() {
     () =>
       card
         ? CalculationService.getMonthlyExpensesForCard(
-            expenses.some((e) => e.card_id) ? expenses : MOCK_EXPENSES_CARD,
+            expenses,
             card.id,
             currentMonth,
             currentYear
@@ -156,7 +108,7 @@ export function CardDetailScreen() {
     purchase?: { amount: number; type: import('../Interfaces/IPurchase').PurchaseType; total_installments: number }
   ) => {
     if (purchase && !('id' in data && data.id)) {
-      const purchaseId = `p-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+      const purchaseId = generateUuid();
       addPurchase({
         id: purchaseId,
         card_id: card!.id,
@@ -171,7 +123,7 @@ export function CardDetailScreen() {
       });
       addExpense({
         ...data,
-        id: generateExpenseId(),
+        id: generateUuid(),
         purchase_id: purchaseId,
         card_id: card!.id,
       } as IExpense);
@@ -180,8 +132,8 @@ export function CardDetailScreen() {
     } else {
       addExpense({
         ...data,
-        id: generateExpenseId(),
-        purchase_id: (data as IExpense).purchase_id ?? `p-${Date.now()}`,
+        id: generateUuid(),
+        purchase_id: (data as IExpense).purchase_id ?? generateUuid(),
       } as IExpense);
     }
     setFeedback('success');
