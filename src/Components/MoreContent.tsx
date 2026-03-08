@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Pressable, ScrollView, Switch } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { User, Settings, LogOut, Shield } from 'lucide-react-native';
 import { Typography } from './Common/Typography';
 import { UseDatabase } from '../Hooks/UseDatabase';
@@ -14,9 +15,16 @@ type MoreContentProps = {
 
 export function MoreContent({ onBeforeNavigate }: MoreContentProps) {
   const { profile } = UseDatabase();
-  const { signOut } = useAuth();
+  const { signOut, refreshProfile } = useAuth();
   const { isAdmin, hasAdminRole, setAdmin } = useAdmin();
   const navigation = useNavigation();
+
+  // Refresh profile when this screen is shown so full name and email stay in sync
+  useFocusEffect(
+    React.useCallback(() => {
+      refreshProfile();
+    }, [refreshProfile])
+  );
 
   const navigateTo = (route: 'Main' | 'Admin') => {
     onBeforeNavigate?.();
